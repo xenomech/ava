@@ -26,7 +26,7 @@ type Broker struct {
 	client *mqtt.Client
 }
 
-func Connect(ctx context.Context, cfg Config) (*Broker, error) {
+func Connect(ctx context.Context, cfg *Config) (*Broker, error) {
 	clientID := cfg.ClientID
 	if clientID == "" {
 		clientID = "ava-api-" + uuid.NewString()

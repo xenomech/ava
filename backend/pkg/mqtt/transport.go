@@ -74,7 +74,7 @@ func isPrivateHost(host string) bool {
 // tlsConfigFor returns nil for the system trust store, which already verifies the chain and the hostname.
 func tlsConfigFor(caFile string) (*tls.Config, error) {
 	if caFile == "" {
-		return nil, nil
+		return nil, nil //nolint:nilnil // no config is the answer here, not a missing one
 	}
 
 	pem, err := os.ReadFile(caFile)
