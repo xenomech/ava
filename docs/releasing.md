@@ -72,7 +72,9 @@ the same private network — the API reaches it that way over Railway's internal
 network.
 
 Re-running it with no flags upgrades the binary in place; configuration and the
-pairing state survive, so the hub does not need re-pairing. `--name` overrides
+pairing state survive, so the hub does not need re-pairing. If the hub is still set
+to a public `tcp://` broker, the upgrade stops before changing anything and asks
+for the new address. `--name` overrides
 the hub name and `--version vX.Y.Z` pins a release.
 
 The long way, by hand:
@@ -157,11 +159,30 @@ from outside it, so give them an encrypted listener as well:
 
 | Variable | Notes |
 | --- | --- |
-| `MQTT_WEBSOCKET_PORT` | Set to `9001` and expose it as the service's HTTP port. Railway terminates TLS with its own certificate, so hubs use `wss://<broker-domain>:443` and there is nothing to provision. |
+| `MQTT_WEBSOCKET_PORT` | `railway.ts` sets it to `9001`. Generate a domain for the service in the Railway UI with `9001` as its target port. Railway terminates TLS with its own certificate, so hubs use `wss://<broker-domain>:443` and there is nothing to provision. |
 | `MQTT_TLS_CERTFILE` `MQTT_TLS_KEYFILE` | Open a native TLS listener instead, for a broker exposed directly. `MQTT_TLS_PORT` defaults to 8883 and `MQTT_TLS_CAFILE` adds a client-certificate authority. |
 
 Never publish port 1883 itself. The credentials the hub sends over it are the
 only thing standing between a stranger and someone's lights.
+
+#### Moving hubs off a public port 1883
+
+`railway.ts` used to publish 1883. Pushing to `main` does not remove it: Railway
+only reads that file on `railway config apply`. Go in this order, because the
+apply takes the old port away and a hub still using it stops receiving commands.
+
+1. Deploy the new broker image and cut a release. In the Railway UI, set `MQTT_WEBSOCKET_PORT=9001`
+   on the broker and generate a domain with `9001` as its target port.
+2. Move each hub, then check it shows as online in the app. The pairing is kept:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/xenomech/ava/main/scripts/install-hub.sh \
+     | sudo bash -s -- --api https://api.example.com --broker wss://<broker-domain>:443
+   ```
+
+3. Run `AVA_ENV=production railway config plan` and read what it removes, then
+   `AVA_ENV=production railway config apply`. Check in the UI that the broker's
+   TCP proxy is gone.
 
 ### `ava-api` environment
 

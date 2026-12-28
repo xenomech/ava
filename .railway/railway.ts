@@ -48,9 +48,11 @@ export default defineRailway(() => {
   /**
    * The broker the hub talks to.
    *
-   * `tcp` asks Railway for a public TCP proxy. A hub runs on someone's Pi at
-   * home and reaches this from outside the project, so unlike the API it cannot
-   * live on the private network alone.
+   * No `tcp` here: 1883 is plaintext and stays on the private network, where
+   * the API uses it. A hub runs on someone's Pi at home and comes in over
+   * websockets on 9001 instead, through a Railway domain that terminates TLS.
+   * Railway leaves generated domains out of this file, so that one is created
+   * in the UI with 9001 as its target port.
    *
    * Credentials are `preserve()`: set once in the Railway UI, never written
    * here. The broker bootstraps its dynamic-security file on first boot from
@@ -76,7 +78,6 @@ export default defineRailway(() => {
       dockerfilePath: "docker/mosquitto/Dockerfile",
       watchPatterns: ["docker/mosquitto/**"],
     },
-    tcp: [1883],
     /* Keyed by mount path, valued with the volume itself — the shape the
        normaliser turns into an attachment. Naming the volume as the key instead
        is accepted without complaint and attaches nothing. */
@@ -84,6 +85,7 @@ export default defineRailway(() => {
     env: {
       MQTT_ADMIN_USERNAME: "ava-api",
       MQTT_ADMIN_PASSWORD: preserve(),
+      MQTT_WEBSOCKET_PORT: "9001",
     },
   });
 
