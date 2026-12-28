@@ -17,7 +17,11 @@ import (
 	"ava/pkg/wire"
 )
 
-const departTimeout = 2 * time.Second
+const (
+	departTimeout = 2 * time.Second
+	// slowDownStep is fixed by RFC 8628 section 3.5: every slow_down adds five seconds to the interval.
+	slowDownStep = 5 * time.Second
+)
 
 type App struct {
 	cfg    *config.Config
@@ -181,7 +185,7 @@ func (a *App) pair(ctx context.Context) (*api.HubTokens, error) {
 		case api.CodeAuthorizationPending:
 			continue
 		case api.CodeSlowDown:
-			interval += time.Second
+			interval += slowDownStep
 
 			continue
 		case api.CodeAccessDenied:
