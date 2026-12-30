@@ -17,6 +17,7 @@ type Repository interface {
 	UpdateAuthorization(ctx context.Context, auth *model.HubAuthorization) error
 	TouchAuthorizationPoll(ctx context.Context, id uuid.UUID, at time.Time) error
 	ApproveWithDevice(ctx context.Context, auth *model.HubAuthorization, hub *model.Hub) error
+	RedeemAuthorization(ctx context.Context, id uuid.UUID) error
 
 	Create(ctx context.Context, hub *model.Hub) error
 	GetByID(ctx context.Context, tenantID, id uuid.UUID) (*model.Hub, error)

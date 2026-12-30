@@ -58,6 +58,7 @@ const (
 	HubAuthStatusPending  HubAuthStatus = "pending"
 	HubAuthStatusApproved HubAuthStatus = "approved"
 	HubAuthStatusDenied   HubAuthStatus = "denied"
+	HubAuthStatusRedeemed HubAuthStatus = "redeemed"
 )
 
 type HubAuthorization struct {

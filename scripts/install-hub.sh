@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install or upgrade the Ava hub on a Raspberry Pi; re-running with no flags upgrades in place without re-pairing.
-# Usage: curl -fsSL https://raw.githubusercontent.com/xenomech/ava/main/scripts/install-hub.sh | sudo bash -s -- --api <url> --broker <url> [--name <name>] [--version vX.Y.Z]
+# Usage: curl -fsSL https://raw.githubusercontent.com/xenomech/ava/main/scripts/install-hub.sh | sudo bash -s -- --api <url> --broker wss://host:443 [--name <name>] [--version vX.Y.Z]
 
 set -euo pipefail
 
@@ -40,6 +40,34 @@ case "$(uname -m)" in
   armv7l | armv6l) fail "32-bit OS detected ($(uname -m)); the hub needs 64-bit Raspberry Pi OS" ;;
   *)               fail "unsupported architecture: $(uname -m)" ;;
 esac
+
+# ── Broker URL ───────────────────────────────────────────────────────────────
+
+# The hub logs in to the broker with a password, so plaintext is only for a host on this machine or this network.
+broker_is_safe() {
+  case "$1" in
+    ssl://* | tls://* | mqtts://* | wss://*) return 0 ;;
+    tcp://* | ws://*) ;;
+    *) return 1 ;;
+  esac
+
+  local host="${1#*://}"
+  host="${host%%/*}"
+  host="${host##*@}"
+  host="${host%%:*}"
+
+  [[ "$host" =~ ^(127\.[0-9.]+|10\.[0-9.]+|192\.168\.[0-9.]+|172\.(1[6-9]|2[0-9]|3[01])\.[0-9.]+|[^].:[]+|.+\.(local|internal|localhost|localdomain))$ ]]
+}
+
+# Checked before anything is replaced: the new hub refuses a public plaintext broker, so an upgrade would go quiet.
+if [ -n "$broker_url" ]; then
+  broker_is_safe "$broker_url" ||
+    fail "broker URL '$broker_url' is not encrypted; use wss://host:443 behind a TLS-terminating proxy, or ssl://host:8883 against a broker holding certificates"
+elif [ -z "$api_url" ] && [ -f "$ENV_FILE" ] && ! grep -q '^MQTT_ALLOW_INSECURE=true$' "$ENV_FILE"; then
+  current=$(sed -n 's/^MQTT_BROKER_URL=//p' "$ENV_FILE" | tail -1)
+  broker_is_safe "$current" ||
+    fail "this hub is set to '$current', which is not encrypted, and the new version refuses it. Nothing was changed. Re-run with --api <url> --broker wss://host:443; the pairing is kept"
+fi
 
 # ── Resolve the release ──────────────────────────────────────────────────────
 

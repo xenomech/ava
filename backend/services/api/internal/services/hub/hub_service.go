@@ -72,25 +72,39 @@ func (s *hubService) Poll(ctx context.Context, deviceCode string) (*dto.HubToken
 		return nil, err
 	}
 
-	switch auth.Status {
-	case model.HubAuthStatusDenied:
+	switch {
+	case auth.Status == model.HubAuthStatusDenied:
 		return nil, ErrAccessDenied
-	case model.HubAuthStatusPending:
-		if auth.IsExpired() {
-			return nil, ErrExpiredCode
-		}
-
+	case auth.IsExpired():
+		return nil, ErrExpiredCode
+	case auth.Status == model.HubAuthStatusPending:
 		return nil, ErrAuthorizationPending
-	case model.HubAuthStatusApproved:
-	}
-
-	if auth.HubID == nil {
+	case auth.Status != model.HubAuthStatusApproved || auth.HubID == nil:
 		return nil, ErrInvalidCode
 	}
 
-	hub, err := s.hubRepo.GetByIDUnscoped(ctx, *auth.HubID)
+	return s.redeem(ctx, auth.ID, *auth.HubID)
+}
+
+// redeem trades an approved code for tokens once, so a leaked device code is worthless after the hub has paired.
+func (s *hubService) redeem(ctx context.Context, authID, hubID uuid.UUID) (*dto.HubTokenResponse, error) {
+	hub, err := s.hubRepo.GetByIDUnscoped(ctx, hubID)
 	if err != nil {
-		logger.Error("hub.Poll", logger.Err(err))
+		logger.Error("hub.redeem", logger.Err(err))
+
+		return nil, err
+	}
+
+	if !hub.IsActive() {
+		return nil, ErrHubRevoked
+	}
+
+	if err := s.hubRepo.RedeemAuthorization(ctx, authID); err != nil {
+		if serrors.Is(err, hubrepo.ErrAuthorizationNotFound) {
+			return nil, ErrInvalidCode
+		}
+
+		logger.Error("hub.redeem", logger.Err(err))
 
 		return nil, err
 	}
