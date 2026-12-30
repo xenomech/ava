@@ -106,6 +106,22 @@ func (r *hubRepository) ApproveWithDevice(ctx context.Context, auth *model.HubAu
 	})
 }
 
+// RedeemAuthorization filters on the status so that of two polls racing for the same code only one gets tokens.
+func (r *hubRepository) RedeemAuthorization(ctx context.Context, id uuid.UUID) error {
+	result := r.db.WithContext(ctx).Model(&model.HubAuthorization{}).
+		Where("id = ? AND status = ?", id, model.HubAuthStatusApproved).
+		Update("status", model.HubAuthStatusRedeemed)
+	if result.Error != nil {
+		return result.Error
+	}
+
+	if result.RowsAffected == 0 {
+		return ErrAuthorizationNotFound
+	}
+
+	return nil
+}
+
 func (r *hubRepository) Create(ctx context.Context, hub *model.Hub) error {
 	return r.db.WithContext(ctx).Create(hub).Error
 }

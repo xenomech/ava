@@ -16,7 +16,7 @@ func TestProvisionAgainstALiveBroker(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
-	b, err := Connect(ctx, Config{
+	b, err := Connect(ctx, &Config{
 		URL: url, ClientID: "provisioner",
 		Username: os.Getenv("AVA_TEST_BROKER_USER"), Password: os.Getenv("AVA_TEST_BROKER_PASS"),
 	})

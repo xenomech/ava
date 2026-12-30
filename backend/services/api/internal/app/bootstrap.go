@@ -62,7 +62,7 @@ func Bootstrap(ctx context.Context) (*App, error) {
 		return nil, err
 	}
 
-	messages, err := broker.Connect(ctx, broker.Config{
+	messages, err := broker.Connect(ctx, &broker.Config{
 		URL:           cfg.MQTTBrokerURL,
 		Username:      cfg.MQTTUsername,
 		Password:      cfg.MQTTPassword,

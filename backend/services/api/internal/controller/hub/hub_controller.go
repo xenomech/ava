@@ -49,7 +49,7 @@ func (c *Controller) Poll(ctx *fiber.Ctx) error {
 			return response.SendError(ctx, fiber.StatusBadRequest, err)
 		case serrors.Is(err, hubsvc.ErrSlowDown):
 			return response.SendError(ctx, fiber.StatusTooManyRequests, err)
-		case serrors.Is(err, hubsvc.ErrAccessDenied):
+		case serrors.Is(err, hubsvc.ErrAccessDenied), serrors.Is(err, hubsvc.ErrHubRevoked):
 			return response.SendError(ctx, fiber.StatusForbidden, err)
 		}
 
